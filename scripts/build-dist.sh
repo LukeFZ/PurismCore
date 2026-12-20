@@ -33,7 +33,7 @@
 #     bin/windows/x86/viewer.exe
 #     bundle/PurismCoreBundle.h
 #
-# v5 compat builds go under lib-v5/ and dll-v5/ (Windows only; no viewer).
+# v5 compat builds go under lib-v5/ and dll-v5/ (no viewer).
 #
 # Usage:
 #   ./scripts/build-dist.sh              # full matrix
@@ -143,8 +143,8 @@ build_libs() {
   mkdir -p "$outdlldir"
   # Copy the produced shared lib *and any soname symlinks*, stripping the
   # -v5 suffix where present (only Windows v5 builds carry it in the filename):
-  #   Linux:   libPurismCore.so + .so.1 + .so.1.x.y    (no suf for v6-only)
-  #   macOS:   libPurismCore.dylib + .1.dylib + .1.x.y.dylib
+  #   Linux:   libPurismCore.so + .so.1 + .so.1.x.y + libPurismCore-v5 variants
+  #   macOS:   libPurismCore.dylib + .1.dylib + .1.x.y.dylib + libPurismCore-v5 variants
   #   Windows: PurismCore.dll + PurismCore-v5.dll
   if [ "$os" = windows ]; then
     src="$dir/PurismCore$suf.dll"
@@ -156,7 +156,6 @@ build_libs() {
       fi
     fi
   else
-    # Linux/macOS only ship v6 (suf is "" here), so the suffix-strip is a no-op.
     cp -a "$dir"/libPurismCore$suf.so*     "$outdlldir/" 2>/dev/null || true
     cp -a "$dir"/libPurismCore$suf.*dylib  "$outdlldir/" 2>/dev/null || true
   fi
@@ -257,12 +256,8 @@ FILTER="${1:-all}"
 # Windows gets both v6 and v5 ABIs; Linux/macOS ship v6 only.
 build_libs_for() {
   preset="$1"; os="$2"; arch="$3"; re="$4"
-  if [ "$os" = windows ]; then
-    build_libs "$preset" "$os" "$arch" "$re" v6
-    build_libs "$preset" "$os" "$arch" "$re" v5
-  else
-    build_libs "$preset" "$os" "$arch" "$re" v6
-  fi
+  build_libs "$preset" "$os" "$arch" "$re" v6
+  build_libs "$preset" "$os" "$arch" "$re" v5
 }
 each_target build_libs_for "$FILTER"
 
